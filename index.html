@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulado POPs Série 200 — Gerenciamento de Crises | PMPR</title>
+<style>
+  *{box-sizing:border-box}
+  body{
+    margin:0;font-family:'Segoe UI',Roboto,-apple-system,Arial,sans-serif;
+    background:#eef2f7;color:#1e293b;line-height:1.55;
+  }
+  header{
+    background:linear-gradient(135deg,#0b2545,#13315c 60%,#134074);
+    color:#fff;padding:30px 20px 24px;
+  }
+  header h1{margin:0 0 6px;font-size:1.45rem;letter-spacing:.3px}
+  header p{margin:0;opacity:.82;font-size:.9rem}
+  .scorebar{
+    position:sticky;top:0;z-index:50;
+    background:#0b2545;color:#fff;
+    display:flex;gap:18px;align-items:center;flex-wrap:wrap;
+    padding:10px 20px;font-size:.85rem;
+    box-shadow:0 2px 12px rgba(0,0,0,.25);
+  }
+  .scorebar strong{color:#7dd3fc}
+  .track{flex:1;min-width:120px;height:8px;background:#1e3a5f;border-radius:99px;overflow:hidden}
+  #bar{height:100%;width:0;background:linear-gradient(90deg,#38bdf8,#22c55e);transition:width .35s}
+  #reset{
+    background:#134074;color:#fff;border:1px solid #3b6ea5;border-radius:8px;
+    padding:6px 14px;cursor:pointer;font-family:inherit;font-size:.82rem;
+  }
+  #reset:hover{background:#1d4f8c}
+  main{max-width:920px;margin:0 auto;padding:22px 16px 60px}
+  h2{
+    font-size:1.05rem;text-transform:uppercase;letter-spacing:.8px;
+    color:#134074;margin:34px 0 14px;padding-bottom:8px;
+    border-bottom:2px solid #cbd5e1;
+  }
+  h2:first-of-type{margin-top:6px}
+  .card{
+    background:#fff;border-radius:12px;padding:18px 20px;margin-bottom:16px;
+    box-shadow:0 1px 3px rgba(15,23,42,.09);
+    border-left:5px solid #cbd5e1;transition:border-color .2s,background .2s;
+  }
+  .card.ok{border-left-color:#16a34a;background:#f7fdf9}
+  .card.erro{border-left-color:#dc2626;background:#fef7f7}
+  .card-head{display:flex;gap:10px;align-items:baseline;margin-bottom:8px}
+  .badge{
+    flex:none;background:#134074;color:#fff;font-size:.72rem;font-weight:700;
+    padding:2px 9px;border-radius:99px;letter-spacing:.5px;
+  }
+  .card-head h3{margin:0;font-size:.95rem;color:#0b2545}
+  .statement{margin:6px 0 14px;font-size:.94rem}
+  .opt{
+    display:block;width:100%;text-align:left;padding:10px 14px;margin:6px 0;
+    border:1.5px solid #cbd5e1;background:#fff;border-radius:8px;cursor:pointer;
+    font-size:.92rem;font-family:inherit;color:inherit;transition:.15s;
+  }
+  .opt:hover:not(:disabled){border-color:#134074;background:#f1f5f9}
+  .opt.sel{border-color:#134074;background:#e0ecff;font-weight:600}
+  .opt.correta{border-color:#16a34a;background:#dcfce7;font-weight:600}
+  .opt.errada{border-color:#dc2626;background:#fee2e2}
+  .opt:disabled{cursor:default;opacity:.95}
+  .vf{display:flex;gap:12px;flex-wrap:wrap}
+  .vf .opt{width:auto;min-width:96px;text-align:center;font-weight:700;font-size:1.05rem;padding:10px 26px}
+  .verif{
+    background:#134074;color:#fff;border:none;padding:9px 22px;border-radius:8px;
+    font-weight:600;cursor:pointer;font-family:inherit;font-size:.88rem;margin-top:12px;
+  }
+  .verif:hover{background:#0b2545}
+  .verif:disabled{background:#94a3b8;cursor:default}
+  .feedback{display:none;margin-top:12px;padding:12px 14px;border-radius:8px;font-size:.88rem}
+  .feedback.good{display:block;background:#dcfce7;border-left:4px solid #16a34a}
+  .feedback.bad{display:block;background:#fee2e2;border-left:4px solid #dc2626}
+  .feedback.warn{display:block;background:#fef3c7;border-left:4px solid #f59e0b}
+  .just{color:#334155;font-size:.85rem}
+
+  /* ---- Correlação ---- */
+  .legend{
+    background:#fff;border-radius:12px;padding:14px 18px;margin-bottom:14px;
+    box-shadow:0 1px 3px rgba(15,23,42,.09);font-size:.86rem;
+  }
+  .legend h4{margin:0 0 8px;color:#134074;font-size:.82rem;text-transform:uppercase;letter-spacing:.6px}
+  .legend ul{margin:0;padding-left:18px;columns:2;column-gap:26px}
+  .legend li{margin:2px 0;break-inside:avoid}
+  .corr-card{background:#fff;border-radius:12px;padding:6px 18px;box-shadow:0 1px 3px rgba(15,23,42,.09)}
+  .corr-row{
+    display:flex;gap:14px;padding:16px 0;border-bottom:1px solid #e2e8f0;
+  }
+  .corr-row:last-child{border-bottom:none}
+  .corr-row.ok .corr-num{background:#16a34a}
+  .corr-row.erro .corr-num{background:#dc2626}
+  .corr-num{
+    flex:none;width:30px;height:30px;border-radius:50%;background:#134074;color:#fff;
+    display:flex;align-items:center;justify-content:center;font-size:.82rem;font-weight:700;
+  }
+  .corr-body{flex:1;min-width:0}
+  .corr-def{margin:0 0 10px;font-size:.9rem}
+  .corr-ctrl{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  select.sel{
+    padding:8px 12px;border-radius:8px;border:1.5px solid #cbd5e1;
+    font-family:inherit;font-size:.88rem;background:#fff;color:inherit;cursor:pointer;min-width:150px;
+  }
+  select.sel:focus{outline:none;border-color:#134074}
+  select.sel:disabled{background:#f1f5f9;cursor:default}
+  .verif-mini{
+    background:#134074;color:#fff;border:none;padding:8px 16px;border-radius:8px;
+    font-weight:600;cursor:pointer;font-family:inherit;font-size:.82rem;
+  }
+  .verif-mini:hover{background:#0b2545}
+  .verif-mini:disabled{background:#94a3b8;cursor:default}
+  .corr-fb{display:none;margin-top:9px;font-size:.83rem;padding:9px 12px;border-radius:8px}
+  .corr-fb.good{display:block;background:#dcfce7;border-left:4px solid #16a34a}
+  .corr-fb.bad{display:block;background:#fee2e2;border-left:4px solid #dc2626}
+  .corr-fb.warn{display:block;background:#fef3c7;border-left:4px solid #f59e0b}
+
+  @media(max-width:560px){
+    .legend ul{columns:1}
+    .vf .opt{flex:1}
+    .corr-row{gap:10px}
+    .corr-num{width:26px;height:26px;font-size:.75rem}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Simulado — Gerenciamento de Crises e Primeira Intervenção</h1>
+  <p>POPs Série 200 · PMPR — 20 itens V/F + 10 múltiplas escolhas + 10 correlações</p>
+</header>
+
+<div class="scorebar">
+  <span>Acertos: <strong id="sc-a">0</strong> / <strong id="sc-r">0</strong> respondidas</span>
+  <span>Aproveitamento: <strong id="sc-p">0%</strong></span>
+  <div class="track"><div id="bar"></div></div>
+  <button id="reset">Reiniciar</button>
+</div>
+
+<main>
+  <h2>Parte I — Verdadeiro ou Falso (01 a 20)</h2>
+  <div id="p1"></div>
+
+  <h2>Parte II — Múltipla Escolha (21 a 30)</h2>
+  <div id="p2"></div>
+
+  <h2>Parte III — Correlação de Colunas (10 conceitos)</h2>
+  <div id="p3"></div>
+</main>
+
+<script>
+/* ================= DADOS ================= */
+const ANSWERS = {};            // id -> {correct, just}
+let totalItens = 0, respondidas = 0, acertos = 0;
+
+/* ---------- PARTE I ---------- */
+const parte1 = [
+  { n:1, tema:"Identificação e Características da Crise",
+    texto:`De acordo com os POPs da PMPR, qualquer desordem, briga entre internos ou tumulto simples ocorrido em estabelecimento prisional já caracteriza automaticamente uma crise policial, exigindo a intervenção imediata do BOPE.`,
+    resp:"F",
+    just:`Brigas entre presos, desobediências e tumultos comuns são solucionados pelos próprios policiais penais; a crise policial exige risco iminente à vida, reféns, vítimas ou causadores armados (POP 200.11).` },
+
+  { n:2, tema:"Crises Estáticas vs. Crises Dinâmicas",
+    texto:`As crises policiais são classificadas como estáticas quando o ponto crítico encontra-se contido em um local delimitado, e como dinâmicas quando não há contenção em virtude da locomoção do(s) Causador(es) do Evento Crítico (CEC), a exemplo de atiradores ativos em deslocamento ou roubos na modalidade domínio de cidades em fuga.`,
+    resp:"V",
+    just:`Crises estáticas possuem ponto crítico contido; crises dinâmicas envolvem locomoção do CEC sem contenção (POPs 200.2, 200.3 e 200.4).` },
+
+  { n:3, tema:"Ponto Crítico",
+    texto:`O ponto crítico corresponde exclusivamente ao cômodo interno onde se encontram os reféns, não abrangendo as áreas adjacentes nem os espaços físicos cujo acesso ou estrutura o CEC consiga controlar ou modificar.`,
+    resp:"F",
+    just:`O ponto crítico abrange todo o espaço físico controlado pelo CEC, ao qual ele tem acesso e cuja estrutura pode modificar (POP 200.3).` },
+
+  { n:4, tema:"Ações de Conter e Isolar",
+    texto:`Na Primeira Intervenção em Crises (PIC), conter significa impedir que a crise se alastre ou mude de local, enquanto isolar consiste em cortar todas as formas de contato (verbais, visuais e auditivos) do CEC com o mundo externo e afastar terceiros.`,
+    resp:"V",
+    just:`Definições exatas das ações de conter e isolar na Sequência das Ações (POPs 200.3 e 200.11).` },
+
+  { n:5, tema:"Perímetros de Segurança",
+    texto:`Os perímetros de segurança dividem-se em interno (estabelecido no entorno imediato do ponto crítico para conter o CEC e permitir o trabalho técnico) e externo (estabelecido mais afastado para bloquear curiosos, imprensa e familiares, além de disciplinar a circulação de autoridades).`,
+    resp:"V",
+    just:`Perímetro interno contém o ponto crítico/CEC; perímetro externo bloqueia terceiros e disciplina movimentações (POPs 200.3 e 200.10).` },
+
+  { n:6, tema:"Acionamento: Canal Técnico vs. Canal Hierárquico",
+    texto:`Ao confirmar uma ocorrência crítica, a guarnição de primeira intervenção deve acionar as equipes especializadas (como o BOPE ou o CBMPR) de forma imediata via <strong>canal técnico</strong>, sem prejuízo das comunicações devidas ao <strong>canal hierárquico</strong>.`,
+    resp:"V",
+    just:`O acionamento especializado ocorre via canal técnico, sem prejuízo dos canais hierárquicos (POPs 200.2, 200.3 e 200.11).` },
+
+  { n:7, tema:"Atuação PM vs. Bombeiro Militar em Tentativa de Suicídio",
+    texto:`Nas ocorrências de tentativa de suicídio, o Corpo de Bombeiros Militar do Paraná (CBMPR) é o órgão especializado acionado quando o causador está <strong>desarmado</strong> (ex.: risco de precipitação de altura, ingestão de substâncias, uso de fogo ou GLP), cabendo ao BOPE atuar nas crises com suicidas <strong>armados</strong> (inclusive com arma branca ou objeto perfurocortante usado como arma).`,
+    resp:"V",
+    just:`Conforme POP 200.3 (Diretriz n.º 002/2024-BM/3), o CBMPR atua com suicidas desarmados (193/COBOM) e o BOPE atua com suicidas armados (inclusive arma branca ou objeto usado como arma).` },
+
+  { n:8, tema:"Teatro de Operações e Estrutura de Comando",
+    texto:`No gerenciamento de crises, o <strong>Gerente da Crise</strong> é o Comandante do Comando Regional de Polícia Militar (CRPM), que atua no Posto de Comando gerindo recursos humanos e logísticos, enquanto o <strong>Comandante da Operação</strong> é o Comandante do Comando de Missões Especiais (CME), responsável pelas decisões táticas no terreno (sendo ambos substituídos inicialmente pelo Comandante da OPM de área até a chegada dos titulares).`,
+    resp:"V",
+    just:`Gerente da Crise = Comandante do CRPM (Posto de Comando / logística); Comandante da Operação = Comandante do CME (decisões táticas); ambos substituídos inicialmente pelo Comandante da OPM de área (POP 200.4).` },
+
+  { n:9, tema:"Refém vs. Vítima",
+    texto:`Para a doutrina de Gerenciamento de Crises da PMPR, <strong>refém</strong> é a pessoa ameaçada que serve ao CEC como garantia de vida, liberdade ou moeda de troca negociável, ao passo que <strong>vítima</strong> está implicada na crise por questões emocionais, conflito anterior, vingança ou transtorno mental do causador.`,
+    resp:"V",
+    just:`Refém = moeda de troca negociável; Vítima = implicada por motivação emocional, vingança ou transtorno mental (POPs 200.2 e 200.11).` },
+
+  { n:10, tema:"Diminuição do Estresse do CEC e Pivôs da Crise",
+    texto:`Para reduzir o estresse do CEC e estabilizar a ocorrência, o primeiro interventor deve atender às exigências emocionais do causador, permitindo que familiares ou pessoas apontadas como "pivôs" de seu infortúnio se aproximem para dialogar com ele.`,
+    resp:"F",
+    just:`É proibido conceder demandas ou colocar em contato pessoas apontadas como "pivôs" do infortúnio do CEC, pois pode fazer parte do plano do suicida que essa pessoa assista à sua morte (POP 200.3).` },
+
+  { n:11, tema:"Os 10 Procedimentos do Primeiro Interventor",
+    texto:`Entre as ações básicas da Primeira Intervenção em Crises estão localizar o ponto crítico em segurança, conter, isolar, estabelecer contato sem concessões, solicitar apoio de área e socorro médico, coletar informações, diminuir o estresse, permanecer abrigado, afastar terceiros e acionar o apoio especializado.`,
+    resp:"V",
+    just:`Síntese fiel dos 10 procedimentos da Primeira Intervenção em Crises (POPs 200.3 e 200.11).` },
+
+  { n:12, tema:"Tentativa de Suicídio — Encerramento da Ocorrência",
+    texto:`Se durante a primeira intervenção o suicida desistir do ato antes da chegada do apoio especializado e sair em segurança, a equipe policial deve entregá-lo diretamente aos familiares no local e encerrar o boletim de ocorrência.`,
+    resp:"F",
+    just:`Em nenhuma hipótese a ocorrência deve ser encerrada no local com a entrega à família; o CEC deve ser escoltado pela PM na ambulância até atendimento médico/psiquiátrico especializado (POP 200.3).` },
+
+  { n:13, tema:"Indivíduo com Transtorno Mental / CEC",
+    texto:`A doutrina classifica os Causadores de Eventos Críticos (CEC) em quatro categorias — criminosos, terroristas, mentalmente perturbados e presos rebelados —, enquadrando-se o indivíduo suicida encontrado na iminência de se matar na categoria de mentalmente perturbado.`,
+    resp:"V",
+    just:`Os 4 tipos de CEC são criminosos, terroristas, mentalmente perturbados (onde se enquadra o suicida) e presos rebelados (POP 200.3).` },
+
+  { n:14, tema:"Policial Militar com Intenção Suicida — POP 200.12",
+    texto:`Ao abordar um policial militar com intenção suicida (sem crise crítica instalada), o interventor deve realizar escuta ativa em local privativo, formular as três perguntas diretas sobre ideação/plano/prazo, esclarecer que não pode prometer sigilo absoluto, recolher os armamentos institucional e particular e encaminhá-lo imediatamente para avaliação médica.`,
+    resp:"V",
+    just:`Protocolo completo do POP 200.12 (escuta ativa, 3 perguntas, vedação de sigilo absoluto, recolhimento de armas via Portaria 999/2024 e Agência de Inteligência, acionamento do CPU e Plantão Psicossocial).` },
+
+  { n:15, tema:"Ocorrências com Fogo e Afogamento — POP 200.10",
+    texto:`Ao deparar-se com um incêndio ou afogamento, mesmo estando de folga, o policial militar deve priorizar o isolamento da área e o acionamento imediato do Corpo de Bombeiros, evitando agir sozinho antes da chegada do apoio especializado, salvo em caso de extrema necessidade e em condições de segurança.`,
+    resp:"V",
+    just:`Conforme POP 200.10 (itens 5, 6 e 9 da Sequência das Ações e item 1 dos Esclarecimentos).` },
+
+  { n:16, tema:"Novo Cangaço e Domínio de Cidades — POP 200.4",
+    texto:`O "Novo Cangaço" caracteriza-se por roubos a instituições financeiras praticados por organização criminosa com divisão de tarefas, fuzis, submetralhadoras e uso de reféns como escudos humanos (geralmente de dia), enquanto sua evolução para o "Domínio de Cidades" envolve subjugar o poder público local com bloqueio de vias, carros incendiados, "miguelitos" e olheiros.`,
+    resp:"V",
+    just:`Definições exatas de Novo Cangaço e Domínio de Cidades no glossário do POP 200.4.` },
+
+  { n:17, tema:"Atirador ou Agressor Ativo — POP 200.2",
+    texto:`O atirador ou agressor ativo (que pode empregar armas de fogo, armas brancas, veículos ou outros objetos) promove assassinatos em massa marcados pela rapidez e aleatoriedade das vítimas, exigindo dos primeiros interventores ação rápida para localizar e neutralizar a ameaça, inclusive realizando adentramento em caso de extrema necessidade para evitar mais mortes.`,
+    resp:"V",
+    just:`Definição e protocolo de adentramento em extrema necessidade previstos no POP 200.2.` },
+
+  { n:18, tema:"Multidão, Turba, Tumulto e Manifestação — POP 200.5",
+    texto:`Na doutrina de Controle de Multidões, multidão é o agrupamento de pessoas psicologicamente unificadas por interesse comum, turba é a multidão que passa a promover a quebra da ordem pública, e tumulto é o cenário de quebra da ordem (organizado ou inopinado).`,
+    resp:"V",
+    just:`Definições literais do glossário do POP 200.5.` },
+
+  { n:19, tema:"Empirismo e Improvisação vs. Técnica Policial",
+    texto:`Em todos os POPs da Série 200 da PMPR, agir de forma isolada, desorganizada, precipitada, empírica, amadora e improvisada é apontado expressamente como um dos principais erros a serem evitados pela guarnição de primeira intervenção.`,
+    resp:"V",
+    just:`Consta como item 1 de "Erros a Serem Evitados" em todos os POPs da Série 200.` },
+
+  { n:20, tema:"Conceitos Doutrinários Complementares: Rixa, Intermediário e Teoria do Resultado",
+    texto:`Na doutrina geral de Gerenciamento de Crises, o intermediário é o terceiro utilizado para auxiliar na comunicação quando o diálogo direto com o CEC é inviável, enquanto <strong>rixa</strong> (termo de natureza penal, ausente nos POPs anexados) designa a briga generalizada entre mais de duas pessoas com agressões recíprocas.`,
+    resp:"V",
+    just:`Conceitos doutrinários complementares corretamente diferenciados (rixa e intermediário vêm da doutrina penal/geral, não literais nos POPs anexados).` }
+];
+
+/* ---------- PARTE II ---------- */
+const parte2 = [
+  { n:21, tema:"Fases de Intervenção e Ordem de Objetivos da Crise",
+    texto:`Na doutrina de Gerenciamento de Crises (POPs 200.2, 200.3, 200.4 e 200.11), as ações da Primeira Intervenção em Crises (PIC) ocorrem de forma praticamente simultânea, obedecendo à prioridade máxima de preservação da vida. Assinale a sequência que reflete corretamente os primeiros passos essenciais da guarnição no ponto crítico:`,
+    opcoes:[
+      ["A","Invadir o ponto crítico para prender o CEC, conceder suas exigências iniciais e depois isolar o perímetro externo."],
+      ["B","Localizar o ponto crítico em segurança, conter a crise no local, isolar o CEC de contatos externos, estabelecer contato sem concessões e acionar apoio de área, socorro médico e equipes especializadas."],
+      ["C","Aguardar a chegada do Comandante Regional antes de solicitar socorro médico ou iniciar o isolamento de curiosos e imprensa."],
+      ["D","Permitir a entrada de familiares e da imprensa no perímetro interno para acalmar o causador do evento crítico antes da negociação tática."]
+    ],
+    resp:"B",
+    just:`Sequência técnica padrão da PIC: localizar em segurança, conter, isolar, contato sem concessões, apoio de área/médico, coleta de dados, estabilização, abrigo, afastamento de terceiros e acionamento especializado.` },
+
+  { n:22, tema:"Ponto Crítico e Teatro de Operações",
+    texto:`Com base nos glossários dos POPs da Série 200, assinale a alternativa que distingue corretamente <strong>Ponto Crítico</strong> e <strong>Teatro de Operações (TO)</strong>:`,
+    opcoes:[
+      ["A","O Ponto Crítico abrange todo o município onde ocorre a crise, enquanto o Teatro de Operações restringe-se ao cômodo ocupado pelos reféns."],
+      ["B","O Ponto Crítico é o espaço físico controlado pelo CEC (ao qual tem acesso e cuja estrutura pode modificar); já o Teatro de Operações é toda a área isolada que circunda o ponto crítico (nas crises estáticas) ou qualquer localidade para onde o CEC possa se deslocar (nas crises dinâmicas)."],
+      ["C","Nas crises dinâmicas, não existe Teatro de Operações, aplicando-se o conceito apenas às crises estáticas em estabelecimentos prisionais."],
+      ["D","O Ponto Crítico é instalado pela Polícia Militar para abrigar o Posto de Comando e o Estado-Maior Especial."]
+    ],
+    resp:"B",
+    just:`Ponto crítico é o espaço controlado pelo CEC; Teatro de Operações é toda a área isolada externa/adjacente (estática) ou de possível deslocamento (dinâmica).` },
+
+  { n:23, tema:"Atuação PM vs. Corpo de Bombeiros em Crises",
+    texto:`Assinale a alternativa que apresenta corretamente a divisão de atribuições entre a PMPR (BOPE) e o Corpo de Bombeiros Militar do Paraná (CBMPR) nas ocorrências críticas:`,
+    opcoes:[
+      ["A","Em tentativas de suicídio, o CBMPR atua quando o CEC está desarmado (ex.: risco de queda, fogo, GLP ou intoxicação), e o BOPE atua quando o CEC está armado (arma de fogo ou arma branca); já em incêndios durante rebelião prisional, o CBMPR atua mediante condições de segurança garantidas pelos primeiros interventores."],
+      ["B","O CBMPR assume o comando tático de todas as ocorrências de tentativa de suicídio, independentemente de o causador portar fuzil ou explosivos."],
+      ["C","A PMPR não realiza primeira intervenção em tentativas de suicídio de pessoas desarmadas, devendo deixar o local assim que acionar o telefone 193."],
+      ["D","O BOPE atua exclusivamente em estabelecimentos prisionais, cabendo ao CBMPR todas as crises externas envolvendo reféns."]
+    ],
+    resp:"A",
+    just:`Divisão exata entre CBMPR (suicida desarmado / combate a incêndio com segurança garantida pela PM) e BOPE (suicida armado).` },
+
+  { n:24, tema:"Negociação Técnica vs. Negociação Tática e Alternativas Táticas",
+    texto:`De acordo com o POP 200.11 (Item 4 dos Esclarecimentos), o Gerenciamento de Crises dispõe de alternativas táticas divididas em dois grandes grupos. Assinale a alternativa correta:`,
+    opcoes:[
+      ["A","Negociação (negociação técnica e negociação tática) e Ações Táticas (técnicas não-letais, tiro de comprometimento e invasão tática)."],
+      ["B","Empirismo (improvisação tática) e Concessão (entrega de armas e troca de reféns)."],
+      ["C","Ação direta (invasão imediata pelos primeiros interventores) e Ação indireta (mediação pela imprensa)."],
+      ["D","Negociação de área (realizada pelo CPU) e Tiro de advertência (realizado pela guarnição de radiopatrulha)."]
+    ],
+    resp:"A",
+    just:`Alternativas táticas previstas no POP 200.11: Negociação (técnica e tática) e Ações Táticas (não-letais, tiro de comprometimento e invasão tática).` },
+
+  { n:25, tema:"Contenção e Montagem dos Perímetros de Segurança",
+    texto:`Sobre a montagem dos perímetros de segurança descrita nos POPs 200.3, 200.10 e 200.11, assinale a opção correta:`,
+    opcoes:[
+      ["A","Existe apenas um perímetro único, destinado exclusivamente a impedir a entrada de jornalistas, sem restringir autoridades ou policiais sem missão."],
+      ["B","Os perímetros dividem-se em <strong>interno</strong> (no entorno imediato do ponto crítico, visando conter o CEC e permitir o trabalho técnico das equipes especializadas) e <strong>externo</strong> (mais afastado, para impedir a aproximação de terceiros e disciplinar movimentações de policiais e autoridades)."],
+      ["C","O perímetro interno deve ser ocupado por familiares do CEC para facilitar o contato visual com o ponto crítico."],
+      ["D","A montagem dos perímetros só deve ser iniciada após o encerramento da crise para fins de perícia criminal."]
+    ],
+    resp:"B",
+    just:`Perímetro interno contém o CEC/ponto crítico; perímetro externo barra terceiros e disciplina autoridades (POPs 200.3 e 200.10).` },
+
+  { n:26, tema:"Atirador/Agressor Ativo — Formações Táticas — POP 200.2",
+    texto:`No atendimento de crise com atirador ou agressor ativo, havendo extrema necessidade de adentramento por uma célula de 4 (quatro) policiais militares para evitar mais mortes, quais formações táticas são previstas no Anexo do POP 200.2?`,
+    opcoes:[
+      ["A","Formação em \"Linha\" para ambientes abertos e formação em \"Círculo\" para escadarias."],
+      ["B","Formação \"Diamante\" para deslocamento em locais amplos (garantindo cobertura de 360° com sobreposição) e formação em \"T\" para passagem por corredores e portas."],
+      ["C","Formação em \"Cunha\" para negociação e formação em \"Coluna\" para contenção externa."],
+      ["D","Formação em \"V\" para áreas de mata e formação em \"Quadrado\" para abordagens de veículos."]
+    ],
+    resp:"B",
+    just:`Formação "Diamante" (locais amplos / 360°) e Formação em "T" (corredores e portas), conforme Anexo do POP 200.2.` },
+
+  { n:27, tema:"Crimes Violentos Contra o Patrimônio / Domínio de Cidades — POP 200.4",
+    texto:`Durante um ataque à instituição financeira na modalidade Domínio de Cidades / Novo Cangaço, qual conduta está expressamente <strong>proibida</strong> (erro a ser evitado) à guarnição policial militar de área?`,
+    opcoes:[
+      ["A","Dirigir-se ao ponto de bloqueio predeterminado no Plano de Defesa Territorial (PDT)."],
+      ["B","Evitar falsos abrigos (como partes da viatura, árvores estreitas ou paredes de madeira) que não protegem contra projéteis de fuzil."],
+      ["C","Não efetuar disparos caso os criminosos saiam usando reféns como escudo humano."],
+      ["D","Parar a viatura nas proximidades da instituição financeira atacada para buscar enfrentamento direto ou adentrar em áreas de mata para rastrear os criminosos."]
+    ],
+    resp:"D",
+    just:`É proibido parar a viatura próximo ao alvo atacado, buscar enfrentamento direto ou adentrar em áreas de mata (missão exclusiva da Cia. COE do BOPE), conforme POP 200.4.` },
+
+  { n:28, tema:"Ocorrências Emergenciais: Incêndios, Afogamentos e Produtos Perigosos — POP 200.10",
+    texto:`De acordo com o POP 200.10, qual das condutas abaixo constitui um erro grave a ser evitado pela guarnição policial militar em ocorrências emergenciais?`,
+    opcoes:[
+      ["A","Avaliar rapidamente os riscos (correnteza, proporção do fogo, fios energizados) e repassar à Central de Operações."],
+      ["B","Estabelecer perímetros de segurança interno e externo e garantir proteção às equipes do Corpo de Bombeiros e socorro médico."],
+      ["C","Permitir que pessoas emocionalmente envolvidas (como familiares) violem os perímetros de segurança ou registrar e divulgar imagens de eventuais vítimas."],
+      ["D","Evitar agir sozinho antes da chegada do apoio especializado, exceto em caso de extrema necessidade e com segurança."]
+    ],
+    resp:"C",
+    just:`Permitir violação de perímetros por familiares e registrar/divulgar imagens de vítimas são erros expressos no POP 200.10.` },
+
+  { n:29, tema:"Policial Militar com Intenção Suicida — Três Perguntas Diretas — POP 200.12",
+    texto:`Segundo o item 7 (Esclarecimentos) do POP 200.12, durante a escuta ativa com um policial militar que apresenta sinais de alerta, devem ser feitas três perguntas diretas em sequência para aferir a gravidade do risco. Quais são essas perguntas?`,
+    opcoes:[
+      ["A","\"Você tem problemas financeiros?\", \"Sua família sabe disso?\" e \"Você quer tirar férias?\"."],
+      ["B","\"Você está pensando em se matar?\" (ideação), \"Você decidiu como vai fazer isso?\" (plano/meio) e \"Você pensou quando vai se suicidar?\" (prazo/momento específico)."],
+      ["C","\"Você já usou sua arma hoje?\", \"Onde está sua viatura?\" e \"Quem é seu comandante imediato?\"."],
+      ["D","\"Você está tomando medicação?\", \"Já procurou um médico?\" e \"Deseja ficar sozinho agora?\"."]
+    ],
+    resp:"B",
+    just:`As três perguntas progressivas (ideação, plano/meio e prazo/momento) previstas no POP 200.12.` },
+
+  { n:30, tema:"Imprevisibilidade, Teoria do Resultado e Conduta Doutrinária",
+    texto:`Considerando os fundamentos doutrinários de Gerenciamento de Crises e os POPs da Série 200 da PMPR, assinale a alternativa correta:`,
+    opcoes:[
+      ["A","Pela Teoria do Resultado (doutrina geral de GC), o sucesso de uma operação crítica é medido pela eliminação física do causador, ainda que ocorra a morte de reféns."],
+      ["B","A imprevisibilidade é característica inerente às crises (pois o comportamento do CEC é instável e sujeito a alterações emocionais ou táticas), razão pela qual o primeiro interventor não deve agir com empirismo ou improvisação, devendo seguir protocolos técnicos."],
+      ["C","O canal técnico destina-se exclusivamente ao envio de relatórios escritos após o término da ocorrência, não podendo ser usado para acionar o BOPE."],
+      ["D","Em crises prisionais (POP 200.11), a troca de um refém por um policial militar voluntário é recomendada para ganhar a confiança dos presos rebelados."]
+    ],
+    resp:"B",
+    just:`A imprevisibilidade da crise exige rigor técnico, vedando empirismo e improvisação; pela Teoria do Resultado (doutrina geral), o sucesso mede-se pela preservação de vidas e aplicação da lei, nunca pelo sacrifício de inocentes.` }
+];
+
+/* ---------- PARTE III ---------- */
+const colunaA = [
+  "Atirador Ativo","Agressor Ativo","Negociação Técnica","Negociação Tática","Vítima",
+  "Refém","Empirismo","Improvisação","Intermediário","Canal Técnico"
+];
+
+const parte3 = [
+  { def:`Pessoa ameaçada pelo CEC que lhe serve como garantia de vida, integridade física, liberdade ou moeda de troca negociável para forçar o cumprimento de exigências perante as autoridades policiais (POPs 200.2 e 200.11).`, resp:"6" },
+  { def:`Indivíduo armado com arma de fogo engajado em matar ou tentar matar pessoas em uma área povoada e confinada, marcando sua ação pela rapidez, aleatoriedade na escolha das vítimas e, muitas vezes, desfecho suicida (POP 200.2).`, resp:"1" },
+  { def:`Via de comunicação operacional ágil e direta utilizada pelos primeiros interventores (via COPOM/COBOM/Salas de Rádio) para acionar imediatamente as tropas especializadas (como BOPE ou CBMPR), sem prejuízo do canal hierárquico (POPs 200.2, 200.3 e 200.11).`, resp:"10" },
+  { def:`Pessoa ameaçada de morte pelo CEC que está implicada na crise por questões emocionais, conflito de relacionamento anterior, vingança ou transtorno mental do causador, não funcionando como mera moeda de troca (POPs 200.2 e 200.11).`, resp:"5" },
+  { def:`Conduta condenada expressamente por todos os POPs da Série 200, caracterizada pela atuação baseada apenas em experiências pessoais não científicas, achismos ou ausência de técnica doutrinária.`, resp:"7" },
+  { def:`Indivíduo que executa assassinatos em massa em área povoada utilizando armas brancas, veículos ou quaisquer outros objetos letais em vez de arma de fogo, exigindo resposta rápida de contenção e neutralização (POP 200.2).`, resp:"2" },
+  { def:`Modalidade de negociação conduzida pela Equipe de Negociação (EN) do BOPE (ou negociadores do CBMPR) voltada à persuasão psicológica, escuta ativa e busca de rendição pacífica do CEC sem emprego de força letal (doutrina de GC referenciada no POP 200.11).`, resp:"3" },
+  { def:`Erro operacional grave consistente em agir de forma repentina, sem planejamento prévio, sem protocolo padrão e fora das diretrizes estabelecidas, colocando em risco a vida do policial e de inocentes.`, resp:"8" },
+  { def:`Modalidade de negociação voltada à coleta de inteligência e informações operacionais (armamento, estado emocional, localização no ponto crítico) para subsidiar e preparar o eventual emprego das equipes táticas (doutrina de GC referenciada no POP 200.11).`, resp:"4" },
+  { def:`Terceiro (como familiar, líder religioso ou pessoa de confiança) utilizado exclusivamente sob controle técnico da Equipe de Negociação quando a comunicação direta com o CEC está bloqueada — nunca devendo ser introduzido pelo primeiro interventor sem critério técnico (doutrina de GC; vedação de concessão de "pivôs" no POP 200.3).`, resp:"9" }
+];
+
+/* ================= RENDERIZAÇÃO ================= */
+totalItens = parte1.length + parte2.length + parte3.length;
+
+/* ---- Parte I ---- */
+const p1 = document.getElementById('p1');
+parte1.forEach(q=>{
+  ANSWERS[q.n] = { correct:q.resp, just:q.just };
+  p1.insertAdjacentHTML('beforeend', `
+    <article class="card" data-id="${q.n}">
+      <div class="card-head">
+        <span class="badge">${String(q.n).padStart(2,'0')}</span>
+        <h3>${q.tema}</h3>
+      </div>
+      <p class="statement">${q.texto}</p>
+      <div class="vf">
+        <button class="opt" data-val="V">V</button>
+        <button class="opt" data-val="F">F</button>
+      </div>
+      <button class="verif">Verificar</button>
+      <div class="feedback"></div>
+    </article>`);
+});
+
+/* ---- Parte II ---- */
+const p2 = document.getElementById('p2');
+parte2.forEach(q=>{
+  ANSWERS[q.n] = { correct:q.resp, just:q.just };
+  const opts = q.opcoes.map(([l,t])=>`<button class="opt" data-val="${l}"><strong>${l})</strong> ${t}</button>`).join('');
+  p2.insertAdjacentHTML('beforeend', `
+    <article class="card" data-id="${q.n}">
+      <div class="card-head">
+        <span class="badge">${q.n}</span>
+        <h3>${q.tema}</h3>
+      </div>
+      <p class="statement">${q.texto}</p>
+      ${opts}
+      <button class="verif">Verificar</button>
+      <div class="feedback"></div>
+    </article>`);
+});
+
+/* ---- Parte III ---- */
+const p3 = document.getElementById('p3');
+p3.insertAdjacentHTML('beforeend', `
+  <div class="legend">
+    <h4>Coluna A — Conceitos (use o número correspondente no seletor)</h4>
+    <ul>${colunaA.map((c,i)=>`<li><strong>${i+1}</strong> — ${c}</li>`).join('')}</ul>
+  </div>`);
+
+let corrHtml = `<div class="corr-card">`;
+parte3.forEach((row, i)=>{
+  const id = 31 + i;
+  ANSWERS[id] = { correct: row.resp, just: colunaA[Number(row.resp)-1] };
+  const opts = Array.from({length:10},(_,k)=>`<option value="${k+1}">${k+1}</option>`).join('');
+  corrHtml += `
+    <div class="corr-row" data-id="${id}">
+      <div class="corr-num">${i+1}</div>
+      <div class="corr-body">
+        <p class="corr-def">${row.def}</p>
+        <div class="corr-ctrl">
+          <select class="sel">
+            <option value="">— selecione —</option>
+            ${opts}
+          </select>
+          <button class="verif-mini">Conferir</button>
+        </div>
+        <div class="corr-fb"></div>
+      </div>
+    </div>`;
+});
+corrHtml += `</div>`;
+p3.insertAdjacentHTML('beforeend', corrHtml);
+
+/* ================= LÓGICA ================= */
+function updateScore(){
+  document.getElementById('sc-a').textContent = acertos;
+  document.getElementById('sc-r').textContent = respondidas;
+  const pct = respondidas ? Math.round(acertos/respondidas*100) : 0;
+  document.getElementById('sc-p').textContent = pct + '%';
+  document.getElementById('bar').style.width = (respondidas/totalItens*100) + '%';
+}
+
+/* --- Verificação dos cards V/F e múltipla escolha --- */
+function checkCard(card){
+  if(card.classList.contains('done')) return;
+  const fb = card.querySelector('.feedback');
+  const sel = card.dataset.sel;
+  if(!sel){
+    fb.className = 'feedback warn';
+    fb.textContent = 'Selecione uma alternativa antes de verificar.';
+    return;
+  }
+  const ans = ANSWERS[card.dataset.id];
+  const ok = sel === ans.correct;
+
+  card.classList.add('done', ok ? 'ok' : 'erro');
+  card.querySelectorAll('.opt').forEach(o=>{
+    o.disabled = true;
+    o.classList.remove('sel');
+    if(o.dataset.val === ans.correct) o.classList.add('correta');
+    else if(o.dataset.val === sel) o.classList.add('errada');
+  });
+  card.querySelector('.verif').disabled = true;
+
+  fb.className = 'feedback ' + (ok ? 'good' : 'bad');
+  fb.innerHTML = `<strong>${ok ? '✔ Correto!' : '✘ Incorreto.'}</strong>
+    Resposta correta: <strong>${ans.correct}</strong>.<br>
+    <span class="just">${ans.just}</span>`;
+
+  respondidas++;
+  if(ok) acertos++;
+  updateScore();
+}
+
+[p1, p2].forEach(container=>{
+  container.addEventListener('click', e=>{
+    const card = e.target.closest('.card');
+    if(!card) return;
+
+    const opt = e.target.closest('.opt');
+    if(opt && !card.classList.contains('done')){
+      card.querySelectorAll('.opt').forEach(o=>o.classList.remove('sel'));
+      opt.classList.add('sel');
+      card.dataset.sel = opt.dataset.val;
+      const fb = card.querySelector('.feedback');
+      if(fb.classList.contains('warn')){ fb.className='feedback'; fb.textContent=''; }
+      return;
+    }
+
+    if(e.target.closest('.verif')) checkCard(card);
+  });
+});
+
+/* --- Verificação individual da correlação --- */
+p3.addEventListener('click', e=>{
+  const btn = e.target.closest('.verif-mini');
+  if(!btn) return;
+  const row = btn.closest('.corr-row');
+  if(row.classList.contains('done')) return;
+
+  const sel = row.querySelector('.sel');
+  const fb  = row.querySelector('.corr-fb');
+  if(!sel.value){
+    fb.className = 'corr-fb warn';
+    fb.textContent = 'Escolha um número antes de conferir.';
+    return;
+  }
+  const ans = ANSWERS[row.dataset.id];
+  const ok = sel.value === ans.correct;
+
+  row.classList.add('done', ok ? 'ok' : 'erro');
+  sel.disabled = true;
+  btn.disabled = true;
+
+  fb.className = 'corr-fb ' + (ok ? 'good' : 'bad');
+  fb.innerHTML = ok
+    ? `<strong>✔ Correto!</strong> Conceito ${ans.correct} — ${ans.just}.`
+    : `<strong>✘ Incorreto.</strong> Você marcou ${sel.value}. O correto é <strong>${ans.correct} — ${ans.just}</strong>.`;
+
+  respondidas++;
+  if(ok) acertos++;
+  updateScore();
+});
+
+/* --- Reiniciar --- */
+document.getElementById('reset').addEventListener('click', ()=> location.reload());
+
+updateScore();
+</script>
+</body>
+</html>
